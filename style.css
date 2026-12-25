@@ -6,7 +6,7 @@
   --biru: #1F6FEB;
   --ungu: #5B3FC4;
   --jambu: #FF7FB0;
-  --atas: clamp(68px, 15vh, 120px);
+  --atas: clamp(68px, 15vh, 116px);
   --memantul: cubic-bezier(.3, 1.7, .5, 1);
 }
 * { box-sizing: border-box; margin: 0; }
@@ -32,8 +32,19 @@ svg { display: block; overflow: visible; pointer-events: none; }
 .layar { position: fixed; inset: 0; overflow: hidden; }
 
 /* ---------- Kampung ---------- */
-#kampung { --jalan: 19vh; background: var(--kuning); }
-.jalan { position: absolute; inset: auto 0 0; height: var(--jalan); background: #4B49A0; }
+#kampung { --jalan: 19vh; --k1: #FFB81A; --k2: #F39C00; --k3: #F7A90A; --aspal: #4B49A0; background: var(--kuning); transition: background-color .7s; }
+#kampung.malam { --k1: #3D3B8C; --k2: #232159; --k3: #322F78; --aspal: #17153F; background: #2B2A6B; }
+.k1 { fill: var(--k1); } .k2 { fill: var(--k2); } .k3 { fill: var(--k3); }
+.s1 { stroke: var(--k1); } .s2 { stroke: var(--k2); } .s3 { stroke: var(--k3); }
+.k1, .k2, .k3, .s1, .s2, .s3, .jalan { transition: fill .7s, stroke .7s, background-color .7s; }
+.tali { stroke: var(--tinta); transition: stroke .7s; } .malam .tali { stroke: #fff; }
+.malam .jendela { fill: var(--kuning); }
+#surya { position: absolute; width: clamp(84px, 11vw, 140px); left: calc(2vw + env(safe-area-inset-left)); top: calc(2vh + env(safe-area-inset-top)); }
+.malam #surya svg:first-child, #kampung:not(.malam) #surya svg:last-child { display: none; }
+.sinar { transform-origin: 60px 60px; animation: putar 24s linear infinite; }
+.langit .kerlip { animation: kerlip 3.4s ease-in-out infinite; }
+#kampung:not(.malam) .langit svg:first-child { opacity: 0; }
+.jalan { position: absolute; inset: auto 0 0; height: var(--jalan); background: var(--aspal); }
 .jalan::before { content: ""; position: absolute; inset: 0 0 auto; height: 14%; background: #fff; opacity: .9; }
 .jalan::after {
   content: ""; position: absolute; left: -160px; right: 0; top: 64%; height: 10px; border-radius: 5px;
@@ -42,10 +53,11 @@ svg { display: block; overflow: visible; pointer-events: none; }
 }
 .pemandangan { position: absolute; left: 0; bottom: var(--jalan); height: 56vh; animation: kampung-lewat 70s linear infinite; }
 .pemandangan svg { height: 100%; width: auto; }
-.langit svg { position: absolute; width: clamp(48px, 7vw, 92px); transform-origin: 50% 0; animation: layang 5s ease-in-out infinite alternate; }
-.langit svg:nth-child(1) { left: 12%; top: 9%; }
-.langit svg:nth-child(2) { left: 52%; top: 4%; animation-duration: 6.4s; animation-delay: -2s; }
-.langit svg:nth-child(3) { left: 80%; top: 13%; animation-duration: 5.7s; animation-delay: -4s; }
+.langit svg:first-child { position: absolute; inset: 0; width: 100%; height: 60%; transition: opacity .7s; }
+.langit svg:not(:first-child) { position: absolute; width: clamp(48px, 7vw, 92px); transform-origin: 50% 0; animation: layang 5s ease-in-out infinite alternate; }
+.langit svg:nth-child(2) { left: 24%; top: 9%; }
+.langit svg:nth-child(3) { left: 54%; top: 4%; animation-duration: 6.4s; animation-delay: -2s; }
+.langit svg:nth-child(4) { left: 80%; top: 13%; animation-duration: 5.7s; animation-delay: -4s; }
 
 .kereta {
   position: absolute; left: 0; right: 0; bottom: calc(var(--jalan) * .42);
@@ -56,6 +68,9 @@ svg { display: block; overflow: visible; pointer-events: none; }
 .kereta svg { width: 100%; height: auto; }
 .kereta button > svg { animation: goyang 1.3s ease-in-out infinite alternate; }
 .kereta button:nth-child(even) > svg { animation-delay: -.65s; }
+.kereta .ajak > svg { animation: ajak 2.4s ease-in-out infinite; }
+.piala { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; }
+.selesai .piala { opacity: 1; }
 .roda { animation: putar 2.2s linear infinite; }
 .lampu { fill: #fff; animation: lampu 4s ease-in-out infinite; }
 .mata { transform-box: fill-box; transform-origin: 50% 50%; animation: kedip 5s infinite; }
@@ -74,14 +89,31 @@ svg { display: block; overflow: visible; pointer-events: none; }
 .pulang { width: calc(var(--atas) * .82); height: calc(var(--atas) * .82); left: calc(12px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); }
 .pulang svg { width: 74%; }
 .pulang:active { transform: scale(.92); }
-.kata {
-  position: absolute; z-index: 4; inset: env(safe-area-inset-top) 0 auto; height: var(--atas);
-  display: grid; place-items: center; padding-inline: var(--atas); pointer-events: none;
-  font-size: clamp(34px, calc(var(--atas) * .58), 68px); font-weight: 800; line-height: 1; color: #fff;
+.tugas {
+  position: absolute; z-index: 4; top: calc(10px + env(safe-area-inset-top)); left: 50%; translate: -50% 0;
+  height: calc(var(--atas) * .82); max-width: calc(100% - var(--atas) * 2 - 24px); padding: 0 calc(var(--atas) * .26) 0 calc(var(--atas) * .12);
+  display: flex; align-items: center; gap: calc(var(--atas) * .1); border-radius: 99px; background: #fff; text-align: left;
+}
+.gambar-tugas { display: flex; align-items: center; justify-content: center; height: 82%; min-width: calc(var(--atas) * .68); }
+.gambar-tugas svg { overflow: hidden; height: calc(var(--atas) * .66); width: auto; max-width: calc(var(--atas) * .76); }
+.gambar-tugas span + span { margin-left: calc(var(--atas) * -.1); }
+.gambar-tugas .sudah { opacity: .22; }
+.teks-tugas { display: grid; gap: 3px; }
+.kalimat { font-size: clamp(17px, calc(var(--atas) * .27), 31px); font-weight: 800; line-height: 1.05; text-wrap: balance; }
+.deret { display: flex; gap: 3px; }
+.deret i { width: clamp(17px, calc(var(--atas) * .24), 28px); }
+.deret svg { width: 100%; }
+.deret i:not(.dapat) g { fill: #CFCDEB; stroke: #CFCDEB; }
+.deret .dapat { position: relative; z-index: 9; }
+.sebut {
+  position: fixed; z-index: 21; padding: .22em .6em .28em; border-radius: 99px; background: var(--tinta); color: #fff; pointer-events: none;
+  font-size: clamp(26px, 5vmin, 46px); font-weight: 800; line-height: 1; white-space: nowrap;
 }
 
 /* Ciluk-ba */
-#ciluk-ba { background: #17905A; }
+#ciluk-ba { background: #A5E4F5; }
+.latar { position: absolute; inset: 0; }
+.latar svg { width: 100%; height: 100%; }
 .sembunyi {
   position: absolute; inset: var(--atas) 2vw 2vh; display: grid; gap: 1vh 1vw;
   grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
@@ -93,11 +125,13 @@ svg { display: block; overflow: visible; pointer-events: none; }
 .intip .hewan { transform: translateY(52px); transition: transform .5s ease-out; }
 .mulut { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); }
 .muncul .mulut { animation: bicara .34s ease-in-out 3 .1s; }
+.goyang { transform-box: fill-box; transform-origin: 50% 100%; }
 
 /* Balon */
 #balon { background: #5CC3F2; }
 .awan { position: absolute; width: 34vmin; height: 10vmin; border-radius: 9vmin; background: #8FD9FA; }
 .awan::before { content: ""; position: absolute; left: 22%; bottom: 30%; width: 16vmin; height: 16vmin; border-radius: 50%; background: inherit; }
+.bukit { position: absolute; left: -10%; right: -10%; bottom: -22vh; height: 34vh; border-radius: 50%; background: #54C08A; }
 .balon { position: absolute; left: 0; top: 0; width: var(--besar); height: calc(var(--besar) * 1.05); will-change: transform; }
 .balon svg { width: 100%; height: auto; }
 
@@ -113,6 +147,29 @@ svg { display: block; overflow: visible; pointer-events: none; }
 .kep.digenggam svg { transform: scale(1.1); }
 .kep svg { transition: transform .2s var(--memantul); }
 .kep.masuk { cursor: default; }
+.kep.habis { opacity: 0; pointer-events: none; }
+
+/* Beri makan */
+#makan { --meja: 38%; background: #FFB84D; }
+.meja { position: absolute; inset: auto 0 0; height: var(--meja); background: repeating-linear-gradient(90deg, #F0413A 0 7vmin, #fff 7vmin 14vmin); border-top: 3vmin solid #B8211F; }
+.meja::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, #F0413A55 0 7vmin, transparent 7vmin 14vmin); }
+.tamu { position: absolute; left: 50%; bottom: var(--meja); height: calc(100% - var(--meja) - var(--atas) - 1vh); aspect-ratio: 200 / 172; max-width: 96vw; translate: -50% 0; overflow: hidden; }
+.tamu svg { width: 100%; height: 100%; }
+.lapar .mulut { animation: bicara 1.5s ease-in-out infinite; }
+.kunyah .mulut { animation: bicara .26s ease-in-out infinite; }
+.piring { position: absolute; inset: auto 2vw 0; height: var(--meja); display: flex; justify-content: center; gap: 4vw; align-items: center; }
+.piring .tempat { --sisi: min(27vw, 27vh); border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.4vmin #D9F1FA; }
+.piring .kep { inset: 9%; width: 82%; height: 82%; }
+
+/* Mandi */
+#mandi { background: #A9E2F2; }
+#mandi .isi { background: repeating-linear-gradient(90deg, #ffffff66 0 5px, transparent 5px 15vmin), repeating-linear-gradient(0deg, #ffffff66 0 5px, transparent 5px 15vmin); cursor: none; }
+#mandi .isi::before { content: ""; position: absolute; inset: auto 0 0; height: 17%; background: #2F8FCF; }
+.bilik { position: absolute; left: 4vw; right: 4vw; top: calc(var(--atas) + 1vh); bottom: 5vh; width: 92vw; cursor: none; }
+.bilik svg { width: 100%; height: 100%; }
+.busa { fill: #fff; opacity: .9; transform-box: fill-box; transform-origin: 50% 50%; animation: busa .9s ease-out forwards; }
+.spons { position: absolute; z-index: 6; width: 21vmin; height: 21vmin; margin: -10.5vmin; left: calc(100% - 15vmin); top: calc(100% - 15vmin); pointer-events: none; transition: left .35s, top .35s; }
+.spons.dipakai { transition: none; transform: rotate(-12deg) scale(1.08); }
 
 /* Musik */
 #musik { background: var(--ungu); }
@@ -122,6 +179,17 @@ svg { display: block; overflow: visible; pointer-events: none; }
 .bilah { position: relative; z-index: 1; flex: 1; height: calc(100% - var(--i) * 5.2%); border-radius: 26px; background: var(--w); }
 .bilah::before, .bilah::after { content: ""; position: absolute; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: #fff; }
 .bilah::before { top: 20px; } .bilah::after { bottom: 20px; }
+
+.bilah.menyala::before, .bilah.menyala::after { background: var(--tinta); }
+.bilah.menyala { animation: menyala .9s ease-in-out infinite; }
+
+/* Pawai */
+#pawai { z-index: 15; }
+#pawai::after { content: ""; position: absolute; inset: auto 0 0; height: 16vh; background: #4B49A0; z-index: -1; }
+#pawai::before { content: ""; position: absolute; inset: auto 0 16vh; height: 2vh; background: #fff; z-index: -1; }
+.rombongan { position: absolute; bottom: 7vh; left: 50%; margin-left: calc(var(--p) * -1.18); display: flex; align-items: flex-end; --p: min(38vw, 48vh); }
+.rombongan svg { width: var(--p); }
+.rombongan svg:first-child { width: calc(var(--p) * 1.364); }
 
 /* Efek sentuhan */
 .riak { position: fixed; z-index: 20; width: 90px; height: 90px; margin: -45px; border-radius: 50%; border: 10px solid #fff; pointer-events: none; }
@@ -134,25 +202,35 @@ svg { display: block; overflow: visible; pointer-events: none; }
 @keyframes putar { to { transform: rotate(-360deg); } }
 @keyframes lampu { 50% { fill: var(--kuning); } }
 @keyframes kedip { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
+@keyframes kerlip { 50% { opacity: .25; } }
+@keyframes ajak { 0%, 60%, 100% { transform: none; } 72% { transform: translateY(-9%) rotate(-2deg); } 84% { transform: none; } 91% { transform: translateY(-4%); } }
+@keyframes busa { from { transform: scale(.3); } to { transform: translateY(-26px) scale(1.2); opacity: 0; } }
+@keyframes menyala { 0%, 100% { box-shadow: 0 0 0 0 #fff; } 50% { box-shadow: 0 0 0 16px #fff; } }
 @keyframes bicara { 50% { transform: scaleY(1); } }
 
-/* Berdiri: odong-odong terbagi menjadi tiga baris */
+/* Berdiri: odong-odong terbagi menjadi empat baris */
 @media (orientation: portrait) {
-  #kampung { --jalan: 12vh; }
-  .pemandangan { height: 28vh; bottom: auto; top: 9vh; }
-  .kereta { isolation: isolate; top: calc(76px + env(safe-area-inset-top)); bottom: 3vh; flex-wrap: wrap; align-content: space-evenly; padding: 0 max(3vw, calc(50vw - 26vh)); }
-  .kereta button { position: relative; flex: 0 0 auto; width: min(46vw, 21.5vh); }
-  .kereta .kepala { width: min(63vw, 30vh); margin-inline: calc((min(94vw, 52vh) - min(63vw, 30vh)) / 2); }
-  .kereta button::before { content: ""; position: absolute; left: -60vw; right: -60vw; bottom: -5%; height: 13%; background: #4B49A0; z-index: -1; }
+  :root { --atas: clamp(68px, 11vh, 104px); }
+  #kampung { --lebar: min(94vw, 42vh); --gerbong: min(45vw, 15.8vh); --kepala: min(58vw, 21vh); }
+  .pemandangan { height: 20vh; bottom: auto; top: 9vh; }
+  .kereta { isolation: isolate; top: calc(8vh + env(safe-area-inset-top)); bottom: 2vh; flex-wrap: wrap; align-content: space-evenly; padding: 0 calc((100vw - var(--lebar)) / 2); }
+  .kereta button { position: relative; flex: 0 0 auto; width: var(--gerbong); }
+  .kereta .kepala { width: var(--kepala); margin-inline: calc((var(--lebar) - var(--kepala)) / 2); }
+  .kereta button::before { content: ""; position: absolute; left: -60vw; right: -60vw; bottom: -5%; height: 13%; background: var(--aspal); z-index: -1; transition: background-color .7s; }
   .kereta svg { position: relative; }
   .jalan { display: none; }
-  .langit svg { width: 44px; }
-  .langit svg:nth-child(n) { top: 1.5%; }
-  .langit svg:nth-child(1) { left: 6%; } .langit svg:nth-child(2) { left: 30%; } .langit svg:nth-child(3) { left: 66%; }
+  #surya { width: 84px; }
+  .langit svg:not(:first-child) { width: 40px; top: 1.5%; }
+  .langit svg:nth-child(2) { left: 30%; } .langit svg:nth-child(3) { left: 48%; } .langit svg:nth-child(4) { left: 66%; }
+  .tugas { left: calc(var(--atas) * .82 + 22px + env(safe-area-inset-left)); translate: none; max-width: calc(100% - var(--atas) * .82 - 34px); }
+  .kalimat { font-size: clamp(15px, calc(var(--atas) * .235), 26px); }
+  .deret i { width: clamp(14px, calc(var(--atas) * .2), 24px); }
   .sembunyi { grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
   .papan, .keping { top: var(--atas); bottom: 2vh; height: auto; flex-direction: column; }
   .papan { right: 51vw; } .keping { left: 51vw; }
   .tempat { --sisi: min(40vw, calc((100dvh - var(--atas)) * .27)); }
+  #makan { --meja: 32%; }
+  .piring .tempat { --sisi: 27vw; }
   .gambang { flex-direction: column; gap: 1.2vh; }
   .gambang::before, .gambang::after { left: auto; top: -2vh; bottom: -2vh; width: 18px; height: auto; }
   .gambang::before { left: 22%; } .gambang::after { right: 22%; }

@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Odong-Odong: mainan untuk anak 2 tahun</title>
-<meta name="description" content="Empat permainan sentuh sederhana untuk anak usia dua tahun. Tanpa iklan dan tanpa menyimpan data.">
+<meta name="description" content="Enam permainan sentuh dengan tugas sederhana untuk anak usia dua tahun. Tanpa iklan dan tanpa menyimpan data.">
 <meta name="theme-color" content="#FFC62E">
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script defer src="gambar.js"></script>
 <script defer src="suara.js"></script>
 <script defer src="app.js"></script>
+<script defer src="permainan.js"></script>
 </head>
 <body>
 <main id="kampung" class="layar" aria-labelledby="judul">
@@ -19,15 +20,14 @@
   <div class="pemandangan" aria-hidden="true"></div>
   <div class="jalan" aria-hidden="true"></div>
   <nav class="kereta" aria-label="Pilih mainan"></nav>
+  <button id="surya" type="button" aria-label="Matahari"></button>
   <button id="penuh" class="bulat" type="button" aria-label="Layar penuh" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
 </main>
 
-<section id="ciluk-ba" class="layar ruang" tabindex="-1" aria-label="Ciluk-ba" hidden><div class="isi"></div></section>
-<section id="balon" class="layar ruang" tabindex="-1" aria-label="Balon" hidden><div class="isi"></div></section>
-<section id="bentuk" class="layar ruang" tabindex="-1" aria-label="Bentuk" hidden><div class="isi"></div></section>
-<section id="musik" class="layar ruang" tabindex="-1" aria-label="Musik" hidden><div class="isi"></div></section>
+<div id="ruang"></div>
+<div id="pawai" class="layar" aria-hidden="true" hidden><div class="rombongan"></div></div>
 
 <noscript>Mainan ini membutuhkan JavaScript.</noscript>
 </body>

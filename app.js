@@ -1,4 +1,5 @@
-(() => {
+// Inti mainan: ruang, tugas, bintang, pawai, dan halaman odong-odong. Isi tiap permainan ada di permainan.js.
+const Main = (() => {
   const $ = (s, akar = document) => akar.querySelector(s);
   const tenang = matchMedia('(prefers-reduced-motion: reduce)');
   const acak = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -13,6 +14,7 @@
   }
   const gerak = (el, bingkai, opsi) => el.animate(bingkai, tenang.matches ? { ...opsi, duration: 1, delay: 0 } : opsi);
   const lompat = (el) => gerak(el, [{ transform: 'none' }, { transform: 'scale(1.08,.9)' }, { transform: 'translateY(-9%) scale(.96,1.06)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  const geleng = (el) => gerak(el, [0, -7, 7, -5, 5, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 600, easing: 'ease-in-out' });
 
   function riak(x, y) {
     const r = buat('div', 'riak');
@@ -33,234 +35,160 @@
         { transform: `translate(${dx * 1.2}px,${dy + 110}px) rotate(380deg) scale(.4)`, opacity: 0 }], { duration: 800, easing: 'cubic-bezier(.1,.8,.4,1)' }).onfinish = () => s.remove();
     }
   }
-
-  const ruang = {};
-  function siapkan(nama, isi) {
-    const el = document.getElementById(nama), kata = buat('div', 'kata'), pulang = buat('button', 'bulat pulang', Gambar.pulang);
-    kata.setAttribute('aria-live', 'polite');
-    pulang.setAttribute('aria-label', 'Kembali ke odong-odong');
-    ketuk(pulang, () => { Suara.bunyi('klakson'); location.hash = ''; });
-    el.prepend(pulang, kata);
-    const tulis = (t) => { kata.textContent = t; if (t) gerak(kata, [{ transform: 'scale(.6)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.3,1.7,.5,1)' }); };
-    ruang[nama] = { el, tulis, mulai() {}, berhenti() {}, tombol() {}, ...isi($('.isi', el), tulis) };
+  // Kata yang baru disebut melayang di dekat bendanya.
+  function kata(el, teks) {
+    document.querySelectorAll('.sebut').forEach((e) => e.remove());
+    const r = el.getBoundingClientRect(), k = buat('div', 'sebut');
+    k.textContent = teks;
+    document.body.append(k);
+    const w = k.offsetWidth / 2 + 8;
+    k.style.left = Math.max(w, Math.min(innerWidth - w, r.left + r.width / 2)) + 'px';
+    k.style.top = Math.max(innerHeight * .2, r.top + r.height * .1) + 'px';
+    k.animate([{ transform: 'translate(-50%,0) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .12 }, { transform: 'translate(-50%,-60%)', opacity: 1, offset: .8 }, { transform: 'translate(-50%,-70%)', opacity: 0 }], 1500).onfinish = () => k.remove();
   }
 
-  // ---------- Ciluk-ba ----------
-  siapkan('ciluk-ba', (isi, tulis) => {
-    const daftar = [['kucing', 'Kucing', 'gentong'], ['sapi', 'Sapi', 'semak'], ['ayam', 'Ayam', 'keranjang'], ['kambing', 'Kambing', 'semak'], ['bebek', 'Bebek', 'keranjang'], ['katak', 'Katak', 'gentong']];
-    const kotak = buat('div', 'sembunyi');
-    const pintu = daftar.map(([id, nama, tutup]) => {
-      const b = buat('button', '', Gambar.svg(`<g class="hewan">${Gambar.hewan[id]}</g>${Gambar.tutup[tutup]}`, '0 0 200 200'));
-      b.setAttribute('aria-label', nama);
-      let waktu;
-      const buka = () => {
-        clearTimeout(waktu);
-        b.classList.remove('muncul', 'intip');
-        b.getBoundingClientRect(); // mengulang animasi bila diketuk lagi
-        b.classList.add('muncul');
-        Suara.bunyi(id);
-        Suara.ucap(nama, 1050);
-        tulis(nama);
-        waktu = setTimeout(() => b.classList.remove('muncul'), 3200);
-      };
-      ketuk(b, buka);
-      kotak.append(b);
-      return { b, buka, tutup() { clearTimeout(waktu); b.classList.remove('muncul', 'intip'); } };
+  // Benda yang bisa diseret. lepas() mengembalikan true bila benda diterima di tempatnya.
+  function seret(k, { mulai, lepas, boleh = () => true }) {
+    let pegang = null, ax, ay, dx = 0, dy = 0;
+    const posisi = () => { k.style.transform = dx || dy ? `translate(${dx}px,${dy}px)` : ''; };
+    k.addEventListener('pointerdown', (e) => {
+      if (e.button || pegang !== null || !boleh()) return;
+      e.stopPropagation();
+      // Benda yang masih meluncur pulang boleh ditangkap lagi tepat di tempat ia terlihat.
+      const [x, y] = tengah(k);
+      k.getAnimations().forEach((a) => a.cancel());
+      const [x0, y0] = tengah(k);
+      dx = x - x0; dy = y - y0; posisi();
+      pegang = e.pointerId; ax = e.clientX - dx; ay = e.clientY - dy;
+      try { k.setPointerCapture(pegang); } catch {}
+      k.classList.add('digenggam');
+      mulai();
     });
-    isi.append(kotak);
-    let intip;
-    return {
-      mulai() {
-        intip = setInterval(() => {
-          const p = pilih(pintu);
-          if (p.b.classList.contains('muncul')) return;
-          p.b.classList.add('intip');
-          setTimeout(() => p.b.classList.remove('intip'), 900);
-        }, 2200);
+    k.addEventListener('pointermove', (e) => { if (e.pointerId !== pegang) return; dx = e.clientX - ax; dy = e.clientY - ay; posisi(); });
+    const selesai = (e) => {
+      if (e.pointerId !== pegang) return;
+      pegang = null;
+      k.classList.remove('digenggam');
+      const jauh = Math.hypot(dx, dy), dari = k.style.transform || 'none', diterima = lepas(...tengah(k), jauh);
+      dx = dy = 0; posisi();
+      if (diterima || jauh < 12) return;
+      Suara.bunyi('balik');
+      gerak(k, [{ transform: dari }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+    };
+    k.addEventListener('pointerup', selesai);
+    k.addEventListener('pointercancel', selesai);
+  }
+
+  // ---------- Ruang dan tugas ----------
+  const WARNA = ['#F0413A', '#FFC62E', '#12A05C', '#1F6FEB', '#FF7FB0', '#FF7A1F'];
+  const ruang = {}, daftar = [], tamat = new Set();
+  let aktif = null, tirai, asal = null, baruTamat = null;
+
+  function siapkan(nama, { judul, total, warna, gelap, isi }) {
+    const el = buat('section', 'layar ruang'), wadah = buat('div', 'isi'), pulang = buat('button', 'bulat pulang', Gambar.pulang);
+    const papan = buat('button', 'tugas', `<span class="gambar-tugas"></span><span class="teks-tugas"><span class="kalimat"></span><span class="deret">${`<i>${Gambar.svg(Gambar.bintang, '0 0 100 100')}</i>`.repeat(total)}</span></span>`);
+    const gambar = $('.gambar-tugas', papan), kalimat = $('.kalimat', papan), deret = [...papan.querySelectorAll('i')];
+    el.id = nama; el.hidden = true; el.tabIndex = -1;
+    el.setAttribute('aria-label', judul);
+    pulang.setAttribute('aria-label', 'Kembali ke odong-odong');
+    kalimat.setAttribute('aria-live', 'polite');
+    el.append(pulang, papan, wadah);
+    $('#ruang').append(el);
+
+    const jam = new Set();
+    let ucapan = '', diamSejak, ingatan = 0, permainan;
+    const r = {
+      nama, warna, gelap, el, isi: wadah, total, bintang: 0, sibuk: false,
+      // Semua penunda milik ruang ikut batal ketika ruang ditutup.
+      nanti(fn, ms) { const id = setTimeout(() => { jam.delete(id); fn(); }, ms); jam.add(id); return id; },
+      batal(id) { clearTimeout(id); jam.delete(id); },
+      gambarTugas(html) { gambar.innerHTML = html; },
+      tugas(t) {
+        ucapan = t.ucap;
+        r.gambarTugas(t.gambar);
+        kalimat.textContent = t.kata;
+        gerak(papan, [{ transform: 'scale(.8)' }, { transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.3,1.7,.5,1)' });
+        Suara.ucap(t.awalan ? `${t.awalan} ${ucapan}` : ucapan, t.jeda ?? 250);
+        ingatan = 0;
+        r.sentuh();
       },
-      berhenti() { clearInterval(intip); pintu.forEach((p) => p.tutup()); },
-      tombol() { pilih(pintu).buka(); },
+      ulang() { Suara.ucap(ucapan); permainan.petunjuk?.(); lompat(papan); },
+      // Setelah lama diam, tugas diingatkan dengan lembut, paling banyak tiga kali.
+      sentuh() {
+        r.batal(diamSejak);
+        if (ingatan < 3) diamSejak = r.nanti(() => { if (!r.sibuk) { ingatan++; r.ulang(); } r.sentuh(); }, 9000);
+      },
+      berhasil(pujian, { jeda = 0, tunggu = 2600 } = {}) {
+        if (r.sibuk) return;
+        r.sibuk = true;
+        const b = deret[r.bintang++];
+        Suara.ucap(pujian, jeda);
+        r.nanti(() => {
+          b.classList.add('dapat');
+          gerak(b, [{ transform: 'translateY(26vh) scale(5) rotate(-200deg)' }, { transform: 'scale(1.5)', offset: .8 }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.3,.7,.4,1)' });
+          Suara.bunyi('bintang');
+        }, 350);
+        r.nanti(() => {
+          if (r.bintang >= total) return pawai(r);
+          r.sibuk = false;
+          permainan.lanjut();
+        }, tunggu);
+      },
+      buka() { r.bintang = 0; r.sibuk = false; deret.forEach((d) => d.classList.remove('dapat')); permainan.mulai?.(); permainan.lanjut(); },
+      tutup() { jam.forEach(clearTimeout); jam.clear(); permainan.berhenti?.(); $('#pawai').hidden = true; },
+      tombol(k) { permainan.tombol(k); },
     };
-  });
+    permainan = isi(r, wadah);
+    ketuk(pulang, () => { Suara.bunyi('klakson'); location.hash = ''; });
+    ketuk(papan, () => r.ulang());
+    el.addEventListener('pointerdown', () => { ingatan = 0; r.sentuh(); }, true);
+    ruang[nama] = r;
 
-  // ---------- Balon ----------
-  siapkan('balon', (isi, tulis) => {
-    const warna = [['Merah', '#F0413A'], ['Kuning', '#FFC62E'], ['Hijau', '#12A05C'], ['Biru', '#1F4FD8'], ['Ungu', '#7A3FD0'], ['Putih', '#FFFFFF']];
-    [[8, 24], [58, 40], [22, 70]].forEach(([x, y]) => { const a = buat('div', 'awan'); a.style.left = x + '%'; a.style.top = y + '%'; isi.append(a); });
-    let balon = [], jalan = 0, lalu = 0, tas = [];
-    const ukuran = () => Math.max(110, Math.min(isi.clientWidth, isi.clientHeight) * .26);
-    const banyak = () => Math.max(5, Math.min(9, Math.round(isi.clientWidth * isi.clientHeight / (ukuran() ** 2 * 3.6))));
+    const g = buat('button', 'gerbong', Gambar.gerbong(nama, warna, gelap));
+    g.setAttribute('aria-label', judul);
+    ketuk(g, (x, y) => { if (aktif) return; asal = { x, y }; Suara.bunyi('klakson'); lompat(g); location.hash = nama; });
+    $('.kereta').append(g);
+    daftar.push({ nama, g });
+  }
 
-    function tambah(awal) {
-      if (!tas.length) tas = acak(warna);
-      const [nama, w] = tas.pop(), b = buat('button', 'balon', Gambar.svg(Gambar.isiBalon(w, w === '#FFFFFF' ? '#9CCBEA' : '#fff'), '0 0 100 150'));
-      const besar = ukuran() * (.9 + Math.random() * .3), L = isi.clientWidth, T = isi.clientHeight;
-      b.style.setProperty('--besar', besar + 'px');
-      b.setAttribute('aria-label', 'Balon ' + nama.toLowerCase());
-      // Lajur paling lengang dipilih supaya balon tidak menumpuk.
-      const lajur = Math.max(2, Math.floor(L / (besar * 1.05))), isiLajur = Array(lajur).fill(0);
-      balon.forEach((o) => { isiLajur[Math.min(lajur - 1, Math.floor((o.x + o.besar / 2) / L * lajur))] += o.y > T * .4 ? 2 : 1; });
-      const sepi = Math.min(...isiLajur), k = pilih(isiLajur.flatMap((n, i) => n === sepi ? [i] : []));
-      const o = { b, besar, x: (k + .5) * L / lajur - besar / 2, y: awal || tenang.matches ? T * (.2 + Math.random() * .5) : T + Math.random() * T * .25, v: T * (.07 + Math.random() * .04), f: Math.random() * 6 };
-      o.letus = (x, y) => {
-        if (o.mati) return;
-        o.mati = true;
-        const [cx, cy] = tengah(b);
-        serpih(cx, cy, w, 12, besar * .9);
-        riak(x ?? cx, y ?? cy);
-        Suara.bunyi('letus');
-        Suara.ucap(nama, 160);
-        tulis(nama);
-        b.remove();
-        balon = balon.filter((q) => q !== o);
-        tambah();
-      };
-      ketuk(b, o.letus);
-      balon.push(o);
-      isi.append(b);
-      gambar(o, 0);
-    }
-    const gambar = (o, t) => { o.b.style.transform = `translate(${o.x + Math.sin(t / 1100 + o.f) * 14}px, ${o.y}px) rotate(${Math.sin(t / 900 + o.f) * 4}deg)`; };
-    function putaran(t) {
-      const dt = Math.min(.05, (t - lalu) / 1000); lalu = t;
-      if (!tenang.matches) [...balon].forEach((o) => {
-        o.y -= o.v * dt;
-        gambar(o, t);
-        if (o.y < -o.besar * 1.6) { o.mati = true; o.b.remove(); balon = balon.filter((q) => q !== o); tambah(); }
-      });
-      jalan = requestAnimationFrame(putaran);
-    }
-    return {
-      mulai() { for (let i = banyak(); i > 0; i--) tambah(true); lalu = performance.now(); jalan = requestAnimationFrame(putaran); },
-      berhenti() { cancelAnimationFrame(jalan); balon.forEach((o) => { o.mati = true; o.b.remove(); }); balon = []; },
-      tombol() { const ada = balon.filter((o) => o.y < isi.clientHeight * .85 && o.y > -o.besar / 2); if (ada.length) pilih(ada).letus(); },
-    };
-  });
+  // Semua tugas satu gerbong selesai: odong-odong lewat, lalu pulang.
+  function pawai(r) {
+    const p = $('#pawai'), k = $('.rombongan', p);
+    p.style.background = r.warna;
+    k.innerHTML = Gambar.kepala + Gambar.gerbong(r.nama, r.warna, r.gelap);
+    p.hidden = false;
+    Suara.bunyi('klakson'); r.nanti(() => Suara.bunyi('hore'), 500);
+    Suara.ucap('Hore! Semua tugas selesai!', 900);
+    k.animate([{ transform: 'translateX(100vw)' }, { transform: 'translateX(0)', offset: .35, easing: 'linear' }, { transform: 'translateX(-4vw)', offset: .7, easing: 'ease-in' }, { transform: 'translateX(-130vw)' }], { duration: tenang.matches ? 1 : 4600, easing: 'ease-out' });
+    for (let i = 0; i < 5; i++) r.nanti(() => serpih(innerWidth * (.15 + Math.random() * .7), innerHeight * (.15 + Math.random() * .3), WARNA, 14, 200), 500 + i * 600);
+    baruTamat = r.nama;
+    r.nanti(() => { asal = null; location.hash = ''; }, 4400);
+  }
 
-  // ---------- Bentuk ----------
-  siapkan('bentuk', (isi, tulis) => {
-    const nama = { lingkaran: 'Lingkaran', kotak: 'Kotak', segitiga: 'Segitiga', bintang: 'Bintang', hati: 'Hati', bulan: 'Bulan' };
-    const papan = buat('div', 'papan'), keping = buat('div', 'keping');
-    isi.append(papan, keping);
-    let sisa = 0, waktu, pertama = true, lubang = {};
-    const sebut = (id) => { Suara.ucap(nama[id], 180); tulis(nama[id]); };
-
-    function babak() {
-      clearTimeout(waktu);
-      papan.replaceChildren(); keping.replaceChildren(); lubang = {}; tulis('');
-      const set = pertama ? ['lingkaran', 'kotak', 'segitiga'] : acak(Object.keys(nama)).slice(0, 3);
-      pertama = false;
-      sisa = set.length;
-      acak(set).forEach((id) => { lubang[id] = buat('div', 'tempat', Gambar.svg(Gambar.isiLubang(id), '-4 -4 108 108')); papan.append(lubang[id]); });
-      acak(set).forEach((id) => keping.append(satu(id)));
-    }
-
-    function satu(id) {
-      const t = buat('div', 'tempat'), k = buat('button', 'kep', Gambar.svg(Gambar.isiBentuk(id), '-4 -4 108 108'));
-      k.setAttribute('aria-label', nama[id]);
-      t.append(k);
-      let pegang = null, ax, ay, dx = 0, dy = 0;
-      const posisi = () => { k.style.transform = dx || dy ? `translate(${dx}px,${dy}px)` : ''; };
-
-      function masuk() {
-        const dari = k.getBoundingClientRect();
-        dx = dy = 0; posisi();
-        lubang[id].append(k);
-        const ke = k.getBoundingClientRect();
-        gerak(k, [{ transform: `translate(${dari.left - ke.left}px,${dari.top - ke.top}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
-        k.classList.add('masuk');
-        Suara.bunyi('pas'); sebut(id);
-        serpih(...tengah(lubang[id]), Gambar.warnaBentuk[id], 10, ke.width * .8);
-        if (--sisa === 0) waktu = setTimeout(selesai, 1100);
-      }
-      k.addEventListener('pointerdown', (e) => {
-        if (e.button) return;
-        e.stopPropagation();
-        if (k.classList.contains('masuk')) { lompat(k); sebut(id); return; }
-        if (pegang !== null) return;
-        pegang = e.pointerId; ax = e.clientX; ay = e.clientY;
-        try { k.setPointerCapture(pegang); } catch {}
-        k.classList.add('digenggam');
-        Suara.bunyi('angkat'); sebut(id);
-      });
-      k.addEventListener('pointermove', (e) => { if (e.pointerId !== pegang) return; dx = e.clientX - ax; dy = e.clientY - ay; posisi(); });
-      const lepas = (e) => {
-        if (e.pointerId !== pegang) return;
-        pegang = null;
-        k.classList.remove('digenggam');
-        const [x, y] = tengah(k), [lx, ly] = tengah(lubang[id]);
-        if (Math.hypot(x - lx, y - ly) < k.offsetWidth * .62) return masuk();
-        const geser = Math.hypot(dx, dy), dari = k.style.transform || 'none';
-        dx = dy = 0; posisi();
-        if (geser > 12) { Suara.bunyi('balik'); gerak(k, [{ transform: dari }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' }); }
-        gerak(lubang[id], [{ transform: 'none' }, { transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 500, iterations: 2, easing: 'ease-in-out' });
-      };
-      k.addEventListener('pointerup', lepas);
-      k.addEventListener('pointercancel', lepas);
-      k.addEventListener('click', (e) => { if (e.detail === 0 && !k.classList.contains('masuk')) masuk(); });
-      return t;
-    }
-
-    function selesai() {
-      Suara.bunyi('hore'); Suara.ucap('Hore!', 700); tulis('Hore!');
-      [...papan.querySelectorAll('.kep')].forEach((k, i) => setTimeout(() => lompat(k), i * 140));
-      serpih(innerWidth / 2, innerHeight * .45, Object.values(Gambar.warnaBentuk), 26, Math.min(innerWidth, innerHeight) * .5);
-      waktu = setTimeout(babak, 2600);
-    }
-    return {
-      mulai: babak,
-      berhenti() { clearTimeout(waktu); pertama = true; },
-      tombol() { const k = pilih([...isi.querySelectorAll('.kep')]); if (k) { Suara.bunyi('angkat'); lompat(k); } },
-    };
-  });
-
-  // ---------- Musik ----------
-  siapkan('musik', (isi, tulis) => {
-    const nada = [['Do', 523.25, '#F0413A'], ['Re', 587.33, '#FF7A1F'], ['Mi', 659.25, '#FFC62E'], ['Fa', 698.46, '#7ACB3C'], ['Sol', 783.99, '#12A05C'], ['La', 880, '#35B6F2'], ['Si', 987.77, '#1F6FEB'], ['Do', 1046.5, '#FF7FB0']];
-    const g = buat('div', 'gambang');
-    const main = (b) => {
-      const [n, f, w] = nada[b.dataset.i];
-      Suara.bunyi('bilah', f); tulis(n);
-      gerak(b, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'scale(.93)', filter: 'brightness(1.25)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 300, easing: 'ease-out' });
-      serpih(...tengah(b), w, 4, 80);
-    };
-    const bilah = nada.map(([n, , w], i) => {
-      const b = buat('button', 'bilah');
-      b.dataset.i = i; b.style.setProperty('--i', i); b.style.setProperty('--w', w);
-      b.setAttribute('aria-label', n);
-      b.addEventListener('click', (e) => { if (e.detail === 0) main(b); });
-      g.append(b);
-      return b;
-    });
-    // Jari boleh menyapu dari bilah ke bilah; setiap jari dilacak sendiri.
-    const jari = new Map();
-    const kena = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest('.bilah') || null;
-    g.addEventListener('pointerdown', (e) => { const b = kena(e); if (!b || e.button) return; e.stopPropagation(); b.releasePointerCapture?.(e.pointerId); jari.set(e.pointerId, b); main(b); });
-    addEventListener('pointermove', (e) => { if (!jari.has(e.pointerId)) return; const b = kena(e); if (b !== jari.get(e.pointerId)) { jari.set(e.pointerId, b); if (b) main(b); } });
-    ['pointerup', 'pointercancel'].forEach((j) => addEventListener(j, (e) => jari.delete(e.pointerId)));
-    isi.append(g);
-    return { berhenti() { jari.clear(); }, tombol(k) { main(k >= '1' && k <= '8' ? bilah[k - 1] : bilah[k.charCodeAt(0) % 8]); } };
-  });
-
-  // ---------- Kampung ----------
-  const kampung = $('#kampung'), kereta = $('.kereta');
-  $('.langit').innerHTML = Gambar.layang('#F0413A', '#fff') + Gambar.layang('#1F6FEB', '#FF7FB0') + Gambar.layang('#12A05C', '#fff');
-  $('.pemandangan').innerHTML = Gambar.kampung;
-  const kepala = buat('button', 'kepala', Gambar.kepala);
-  kepala.setAttribute('aria-label', 'Klakson');
-  const klakson = () => { Suara.bunyi('klakson'); lompat(kepala); };
-  ketuk(kepala, klakson);
-  kereta.append(kepala);
-  let asal = null;
-  [['ciluk-ba', 'Ciluk-ba', '#12A05C', '#0B7743'], ['balon', 'Balon', '#1F6FEB', '#154FAE'], ['bentuk', 'Bentuk', '#FF7FB0', '#D94F86'], ['musik', 'Musik', '#7A4BE0', '#5230A8']].forEach(([id, nama, w, gelap]) => {
-    const b = buat('button', 'gerbong', Gambar.gerbong(id, w, gelap));
-    b.setAttribute('aria-label', nama);
-    ketuk(b, (x, y) => { if (aktif) return; asal = { b, x, y }; Suara.bunyi('klakson'); lompat(b); location.hash = id; });
-    kereta.append(b);
-  });
+  function tandai() {
+    daftar.forEach(({ nama, g }) => g.classList.toggle('selesai', tamat.has(nama)));
+    const berikut = daftar.find((d) => !tamat.has(d.nama));
+    daftar.forEach((d) => d.g.classList.toggle('ajak', d === berikut));
+  }
+  function pulangBawaBintang() {
+    const nama = baruTamat, { g } = daftar.find((d) => d.nama === nama);
+    baruTamat = null;
+    setTimeout(() => {
+      if (aktif) return;
+      tamat.add(nama); tandai();
+      const p = $('.piala', g);
+      gerak(p, [{ transform: 'translateY(-160px) scale(2.2) rotate(-180deg)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 1, offset: .75 }, { transform: 'none' }], { duration: 800, easing: 'cubic-bezier(.3,.7,.4,1)' });
+      Suara.bunyi('bintang'); lompat(g);
+      if (tamat.size === daftar.length) setTimeout(pesta, 1100);
+    }, 480);
+  }
+  function pesta() {
+    if (aktif) return;
+    Suara.bunyi('hore'); Suara.ucap('Hebat sekali! Semua gerbong dapat bintang!', 800);
+    daftar.forEach(({ g }, i) => [0, 900, 1800].forEach((t) => setTimeout(() => { if (!aktif) { lompat(g); serpih(...tengah(g), WARNA, 8, 160); } }, t + i * 130)));
+  }
 
   // Alamat (#balon, #musik, ...) menentukan ruang, jadi tombol kembali perangkat pulang ke odong-odong, bukan keluar.
-  let aktif = null, tirai;
   function pindah() {
     const tujuan = location.hash.slice(1), baru = Object.hasOwn(ruang, tujuan) ? tujuan : null;
     if (baru === aktif) return;
@@ -268,32 +196,64 @@
     const lama = aktif && ruang[aktif];
     aktif = baru;
     Suara.diam();
-    const titik = asal || { x: innerWidth / 2, y: innerHeight / 2 }, R = Math.hypot(innerWidth, innerHeight);
-    const bulat = (r) => ({ clipPath: `circle(${r}px at ${titik.x}px ${titik.y}px)` });
+    document.querySelectorAll('.sebut').forEach((e) => e.remove());
+    $('#kampung').inert = !!baru;
+    let titik = asal;
+    if (!titik) { const d = daftar.find((x) => x.nama === (baru || lama?.nama)); const [x, y] = tengah(d.g); titik = { x, y }; }
+    const R = Math.hypot(innerWidth, innerHeight), bulat = (j) => ({ clipPath: `circle(${j}px at ${titik.x}px ${titik.y}px)` });
     if (lama) {
-      lama.berhenti();
+      lama.tutup();
       if (baru) lama.el.hidden = true;
       else {
         tirai = gerak(lama.el, [bulat(R), bulat(0)], { duration: 420, easing: 'ease-in' });
         tirai.onfinish = () => { if (ruang[aktif] !== lama) lama.el.hidden = true; };
       }
     }
-    kampung.inert = !!baru;
     if (baru) {
+      if (tamat.size === daftar.length) { tamat.clear(); tandai(); } // putaran baru setelah pesta
+      baruTamat = null;
       const r = ruang[baru];
-      r.el.hidden = false; r.tulis(''); r.mulai(); r.el.focus({ preventScroll: true });
+      r.el.hidden = false; r.buka(); r.el.focus({ preventScroll: true });
       if (!lama) tirai = gerak(r.el, [bulat(0), bulat(R)], { duration: 520, easing: 'ease-in' });
-    } else { asal?.b.focus({ preventScroll: true }); asal = null; }
+    } else {
+      if (lama) daftar.find((d) => d.nama === lama.nama).g.focus({ preventScroll: true });
+      asal = null;
+      if (baruTamat) pulangBawaBintang();
+    }
   }
-  addEventListener('hashchange', pindah);
-  pindah();
+
+  // ---------- Kampung ----------
+  const kampung = $('#kampung');
+  $('.langit').innerHTML = Gambar.kerlip + Gambar.layang('#F0413A', '#fff') + Gambar.layang('#1F6FEB', '#FF7FB0') + Gambar.layang('#12A05C', '#fff');
+  $('.pemandangan').innerHTML = Gambar.kampung;
+  const kepala = buat('button', 'kepala', Gambar.kepala);
+  kepala.setAttribute('aria-label', 'Klakson');
+  const klakson = () => {
+    Suara.bunyi('klakson'); lompat(kepala);
+    const d = daftar.find((x) => !tamat.has(x.nama));
+    if (d) { Suara.ucap('Ayo naik! Pilih gerbong.', 450); setTimeout(() => { if (!aktif) lompat(d.g); }, 500); }
+  };
+  ketuk(kepala, klakson);
+  $('.kereta').append(kepala);
+
+  const surya = $('#surya');
+  surya.innerHTML = Gambar.matahari + Gambar.rembulan;
+  const aturMalam = (malam) => { kampung.classList.toggle('malam', malam); surya.setAttribute('aria-label', malam ? 'Bulan, ketuk supaya siang' : 'Matahari, ketuk supaya malam'); };
+  const jamKini = new Date().getHours();
+  aturMalam(jamKini >= 18 || jamKini < 5);
+  ketuk(surya, () => {
+    const malam = !kampung.classList.contains('malam');
+    aturMalam(malam);
+    Suara.bunyi('bintang'); Suara.ucap(malam ? 'Malam. Ada bulan!' : 'Siang. Ada matahari!', 350);
+    gerak(surya, [{ transform: 'translateY(70vh)' }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+  });
 
   // Setiap sentuhan dibalas, juga di tempat kosong.
   addEventListener('pointerdown', (e) => { if (e.button || e.target.closest?.('#penuh')) return; riak(e.clientX, e.clientY); Suara.bunyi('plop'); });
   // Anak kecil suka memukul papan ketik: huruf dan angka apa pun ikut memainkan ruang yang terbuka.
   addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ') return;
-    aktif ? ruang[aktif].tombol(e.key) : klakson();
+    if (aktif) { ruang[aktif].sentuh(); ruang[aktif].tombol(e.key); } else klakson();
   });
   ['contextmenu', 'gesturestart', 'dragstart', 'dblclick'].forEach((j) => addEventListener(j, (e) => e.preventDefault()));
   document.addEventListener('visibilitychange', () => { if (document.hidden) Suara.diam(); });
@@ -303,4 +263,7 @@
     penuh.hidden = false;
     penuh.addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
   }
+
+  function mulai() { tandai(); addEventListener('hashchange', pindah); pindah(); }
+  return { siapkan, mulai, tenang, acak, pilih, tengah, buat, ketuk, gerak, lompat, geleng, riak, serpih, kata, seret };
 })();

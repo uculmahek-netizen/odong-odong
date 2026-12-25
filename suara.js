@@ -47,12 +47,12 @@ const Suara = (() => {
       amp.connect(keluar);
       o.start(t); o.stop(t + lama + 0.02);
     }
-    function desis(lama, frek, keras) {
+    function desis(lama, frek, keras, jenis = 'highpass', t = kini()) {
       const n = Math.ceil(ctx.sampleRate * lama), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
       const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = b; f.type = 'highpass'; f.frequency.value = frek; g.gain.value = keras;
-      s.connect(f).connect(g).connect(keluar); s.start(kini());
+      s.buffer = b; f.type = jenis; f.frequency.value = frek; g.gain.value = keras;
+      s.connect(f).connect(g).connect(keluar); s.start(t);
     }
 
     return {
@@ -73,6 +73,10 @@ const Suara = (() => {
       angkat: () => nada(420, { ke: 560, lama: 0.1, keras: 0.2 }),
       pas: () => { const t = kini(); nada(659, { t, lama: 0.25 }); nada(988, { t: t + 0.1, lama: 0.4 }); },
       balik: () => nada(330, { ke: 220, lama: 0.22, keras: 0.2 }),
+      bintang: () => { const t = kini(); [784, 988, 1175, 1568].forEach((f, i) => nada(f, { t: t + i * 0.07, lama: 0.35, keras: 0.3 })); },
+      gosok: () => desis(0.14, 1500 + Math.random() * 900, 0.5, 'bandpass'),
+      busa: () => nada(500 + Math.random() * 300, { ke: 1200, lama: 0.09, keras: 0.28 }),
+      kunyah: () => { const t = kini(); [0, 0.26, 0.52, 0.78].forEach((d) => { desis(0.12, 900, 1.1, 'lowpass', t + d); nada(190, { t: t + d, ke: 120, lama: 0.12, keras: 0.35 }); }); },
       hore: () => { const t = kini(); [523, 659, 784, 1047, 784, 1047].forEach((f, i) => { nada(f, { t: t + i * 0.12, lama: 0.4, jenis: 'triangle' }); }); },
     };
   }
